@@ -59,6 +59,12 @@
 // pickles are coming to his pillow. Naming Dave makes it read like a
 // real family group chat rather than a caption about "someone", and
 // "relocated" gives the fridge its deadpan, put-upon voice.
+//
+// Revision pass (packaging): re-read the winner against the gates —
+// named person (Dave), number as engine (47 seconds, not decoration),
+// premise in the first three words, reversal in the final clause.
+// Sentence kept unchanged; validation below was rewritten as an
+// explicit checklist so each gate fails with its own message.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -69,15 +75,19 @@ const ENTRY =
 const TARGET = "/output/entry.txt";
 const MAX_CHARS = 180;
 
+const GATES: Array<[string, (text: string) => boolean]> = [
+  ["not blank", (t) => t.trim().length > 0],
+  [`1-${MAX_CHARS} chars`, (t) => t.length >= 1 && t.length <= MAX_CHARS],
+  ["names the fourth opening", (t) => t.toLowerCase().includes("fourth")],
+  ["names 2 AM", (t) => t.includes("2 AM")],
+  ["one sentence", (t) => (t.match(/[.!?](\s|$)/g) ?? []).length === 1],
+];
+
 function validate(text: string): void {
-  if (text.trim().length === 0) {
-    throw new Error("entry is only whitespace");
-  }
-  if (text.length < 1 || text.length > MAX_CHARS) {
-    throw new Error(`entry is ${text.length} chars, gate is 1-${MAX_CHARS}`);
-  }
-  if (!text.includes("2 AM") || !text.toLowerCase().includes("fourth")) {
-    throw new Error("entry misses the fourth-opening / 2 AM premise");
+  for (const [name, passes] of GATES) {
+    if (!passes(text)) {
+      throw new Error(`entry fails gate "${name}": ${JSON.stringify(text)}`);
+    }
   }
 }
 
@@ -90,9 +100,10 @@ function main(): void {
   if (written.trim() !== ENTRY) {
     throw new Error(`written entry does not match: ${JSON.stringify(written)}`);
   }
-  // The gate counts characters of the file as written, newline included.
   validate(written.trim());
-  console.log(`wrote ${TARGET}: ${ENTRY.length} chars, ${Buffer.byteLength(written, "utf8")} bytes`);
+  console.log(
+    `wrote ${TARGET}: ${ENTRY.length} chars, ${Buffer.byteLength(written, "utf8")} bytes`,
+  );
   console.log(ENTRY);
 }
 
